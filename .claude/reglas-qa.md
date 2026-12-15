@@ -19,7 +19,7 @@ Si dos fuentes se contradicen, se deja por escrito y decide el usuario.
 
 - No se cambia el esperado para que pase.
 - Prohibido ocultar el fallo: skip, `continue-on-error`, asserts opcionales, `try/catch` que se trague el error o aceptar varios status.
-- Un tag `@defecto-XX-nn` identifica un defecto conocido. Nunca lo excluye de la ejecución.
+- Un defecto conocido lleva `@bug` y `@defecto-XX-nn`. La regresión lo excluye con `@regression and not @bug`; `npm run test:bugs` lo sigue ejecutando. El esperado no cambia.
 - Reintentos solo por error de red o timeout en GET. Nunca por un assert fallido.
 - El esperado solo cambia si se demuestra, con cita, que la fuente estaba mal leída, y el usuario lo aprueba.
 

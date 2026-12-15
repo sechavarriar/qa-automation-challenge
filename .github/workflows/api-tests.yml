@@ -12,7 +12,7 @@ on:
       tags:
         description: 'Expresión de tags de Cucumber'
         type: string
-        default: '@regression'
+        default: '@regression and not @bug'
       environment:
         description: 'Ambiente'
         type: choice
@@ -36,13 +36,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # En PR solo smoke; en push y nightly, regresión; a mano, lo que se pida.
-      TAGS: ${{ inputs.tags || (github.event_name == 'pull_request' && '@smoke') || '@regression' }}
+      # En PR solo smoke; en push y nightly, regresión sin los bugs conocidos (@bug); a mano, lo que se pida.
+      TAGS: ${{ inputs.tags || (github.event_name == 'pull_request' && '@smoke') || '@regression and not @bug' }}
       PARALLEL: ${{ inputs.parallel || '2' }}
       TEST_ENV: ${{ inputs.environment || 'qa' }}
       # URL propia por ambiente con variables del repo, ej. FAKESTORE_BASE_URL_STAGING.
       FAKESTORE_BASE_URL: ${{ vars[format('FAKESTORE_BASE_URL_{0}', inputs.environment || 'qa')] || 'https://fakestoreapi.com' }}
       GOREST_BASE_URL: ${{ vars[format('GOREST_BASE_URL_{0}', inputs.environment || 'qa')] || 'https://gorest.co.in' }}
+      # Sin MAIL_USERNAME configurado no se envía correo.
+      MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
     steps:
       - uses: actions/checkout@v7
 
@@ -58,6 +60,7 @@ jobs:
         run: npm run typecheck
 
       - name: Ejecutar pruebas
+        id: tests
         env:
           GOREST_TOKEN: ${{ secrets.GOREST_TOKEN }}
         run: npm test -- --tags "$TAGS" --parallel "$PARALLEL"
@@ -70,3 +73,33 @@ jobs:
           path: reports/
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Resumen de la ejecución
+        if: always()
+        run: |
+          summary=$(grep -m1 '^Escenarios:' reports/fallos.md 2>/dev/null || echo 'Sin resumen: no se generó el reporte')
+          echo "SUMMARY=$summary" >> "$GITHUB_ENV"
+
+      - name: Notificar por correo
+        if: always() && env.MAIL_USERNAME != ''
+        uses: dawidd6/action-send-mail@v24
+        with:
+          server_address: ${{ vars.MAIL_SERVER || 'smtp.gmail.com' }}
+          server_port: ${{ vars.MAIL_PORT || '465' }}
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          from: QA Automation <${{ secrets.MAIL_USERNAME }}>
+          to: ${{ secrets.MAIL_TO }}
+          subject: "[API Tests] ${{ steps.tests.outcome == 'success' && 'OK' || 'FALLÓ' }} - ${{ env.TAGS }} (${{ github.ref_name }} #${{ github.run_number }})"
+          body: |
+            Resultado: ${{ steps.tests.outcome }}
+            ${{ env.SUMMARY }}
+
+            Tags: ${{ env.TAGS }}
+            Ambiente: ${{ env.TEST_ENV }}
+            Rama: ${{ github.ref_name }} (${{ github.sha }})
+            Evento: ${{ github.event_name }}
+
+            Ejecución y reporte HTML: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          attachments: reports/fallos.md

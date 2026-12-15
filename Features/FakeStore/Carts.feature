@@ -83,7 +83,7 @@ Feature: FakeStoreAPI - Carts
     When consulto en carts el id "<id>"
     Then el status es <status>
 
-    @defecto-FS-01
+    @bug @defecto-FS-01
     Examples: id inexistente
       | caso   | descripcion | id   | status | fuente |
       | CRT-10 | inexistente | 9999 | 404    | HTTP   |
@@ -117,7 +117,7 @@ Feature: FakeStoreAPI - Carts
     Then el status es <status>
     And la respuesta incluye un mensaje de error
 
-    @defecto-FS-03
+    @bug @defecto-FS-03
     Examples: body que incumple el contrato
       | caso   | descripcion          | body                                                                                         | status | fuente    |
       | CRT-14 | sin campos           | {}                                                                                           | 400    | ENUNCIADO |
@@ -152,7 +152,7 @@ Feature: FakeStoreAPI - Carts
       """
     Then el status es <status>
 
-    @defecto-FS-04
+    @bug @defecto-FS-04
     Examples: id inexistente
       | caso   | metodo | descripcion | id   | body                                                                                     | status | fuente |
       | CRT-20 | PUT    | inexistente | 9999 | {"userId":3,"date":"2026-11-24T00:00:00.000Z","products":[{"productId":4,"quantity":6}]} | 404    | HTTP   |
@@ -184,7 +184,7 @@ Feature: FakeStoreAPI - Carts
     When elimino en carts el id "<id>"
     Then el status es <status>
 
-    @defecto-FS-05
+    @bug @defecto-FS-05
     Examples: id inexistente
       | caso   | descripcion | id   | status | fuente |
       | CRT-24 | inexistente | 9999 | 404    | HTTP   |

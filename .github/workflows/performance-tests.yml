@@ -29,6 +29,8 @@ jobs:
     env:
       # La ejecución programada solo hace carga: el estrés supera el límite de GoRest y se lanza a mano.
       TEST_TYPE: ${{ inputs.test_type || 'load' }}
+      # Sin MAIL_USERNAME configurado no se envía correo.
+      MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
     steps:
       - uses: actions/checkout@v7
 
@@ -44,6 +46,7 @@ jobs:
         uses: grafana/setup-k6-action@v1
 
       - name: Ejecutar pruebas de performance
+        id: perf
         env:
           GOREST_TOKEN: ${{ secrets.GOREST_TOKEN }}
         run: node performance/run.mjs "$TEST_TYPE" --quiet
@@ -63,3 +66,23 @@ jobs:
           path: performance/output/
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Notificar por correo
+        if: always() && env.MAIL_USERNAME != ''
+        uses: dawidd6/action-send-mail@v24
+        with:
+          server_address: ${{ vars.MAIL_SERVER || 'smtp.gmail.com' }}
+          server_port: ${{ vars.MAIL_PORT || '465' }}
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          from: QA Automation <${{ secrets.MAIL_USERNAME }}>
+          to: ${{ secrets.MAIL_TO }}
+          subject: "[Performance] ${{ steps.perf.outcome == 'success' && 'OK' || 'FALLÓ' }} - ${{ env.TEST_TYPE }} (#${{ github.run_number }})"
+          body: |
+            Resultado: ${{ steps.perf.outcome }}
+            Tipo de prueba: ${{ env.TEST_TYPE }}
+            Rama: ${{ github.ref_name }} (${{ github.sha }})
+            Evento: ${{ github.event_name }}
+
+            Ejecución y resultados: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
