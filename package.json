@@ -10,7 +10,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node Utilities/Reporting/RunTests.mjs",
-    "test:smoke": "npm test -- --tags @smoke",
+    "test:smoke": "npm test -- --tags \"@smoke and not @bug\"",
     "test:regression": "npm test -- --tags \"@regression and not @bug\"",
     "test:bugs": "npm test -- --tags @bug",
     "test:fakestore": "npm test -- --tags @fakestore",

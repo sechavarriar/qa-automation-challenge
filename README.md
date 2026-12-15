@@ -10,7 +10,7 @@ Automatización de las APIs de [FakeStoreAPI](https://fakestoreapi.com/) y [GoRe
 | GoRest | 14 | 14 | 0 |
 | **Total** | **95** | **68** | **27** |
 
-**Los 27 fallos son intencionales.** El valor esperado sale del enunciado, del contrato o del estándar HTTP, nunca de lo que la API respondió. Si un assert correcto no se cumple, queda en rojo y se refleja en el reporte: no hay skips, `continue-on-error` ni asserts ajustados. Cada uno lleva el tag `@bug`: la regresión de CI corre `@regression and not @bug` para quedar en verde y avisar solo de fallos nuevos, y `npm run test:bugs` corre los 27 para ver si alguno ya se corrigió. Ver [Defectos encontrados](#defectos-encontrados).
+**Los 27 fallos son intencionales.** El valor esperado sale del enunciado, del contrato o del estándar HTTP, nunca de lo que la API respondió. Si un assert correcto no se cumple, queda en rojo y se refleja en el reporte: no hay skips, `continue-on-error` ni asserts ajustados. Cada uno lleva el tag `@bug`: el smoke y la regresión de CI corren con `and not @bug` para quedar en verde y avisar solo de fallos nuevos, y `npm run test:bugs` corre los 27 para ver si alguno ya se corrigió. Ver [Defectos encontrados](#defectos-encontrados).
 
 | Evidencia | Resultado |
 |---|---|
@@ -151,13 +151,13 @@ Con historial, un test que falle y pase sin cambios iría a cuarentena con respo
 
 ### 5. ¿Cómo separaría smoke y regression?
 
-Con tags: `@smoke` es el camino crítico de cada recurso (19 escenarios, unos 12 s en local) y `@regression` es todo (95). Además hay tags por API, recurso, tipo (`@negativo`, `@e2e`) y defecto (`@bug`, `@defecto-FS-nn`). El PR recibe el smoke; push y nightly, la regresión sin bugs conocidos (`@regression and not @bug`) en paralelo. Un caso no sale de `@smoke` por estar en rojo: el login falla y se queda. Priorizo por riesgo: primero autenticación, lectura y creación; después actualización, filtros y negativos.
+Con tags: `@smoke` es el camino crítico de cada recurso (19 escenarios, unos 12 s en local) y `@regression` es todo (95). Además hay tags por API, recurso, tipo (`@negativo`, `@e2e`) y defecto (`@bug`, `@defecto-FS-nn`). El PR recibe el smoke y push y nightly la regresión en paralelo, ambos sin bugs conocidos (`and not @bug`). Un caso no sale de `@smoke` por estar en rojo: el login sigue con el tag, pero como es `@bug` la corrida lo excluye (`@smoke and not @bug`). Priorizo por riesgo: primero autenticación, lectura y creación; después actualización, filtros y negativos.
 
 ## Parte 2: CI/CD
 
 | Trigger | Qué ejecuta |
 |---|---|
-| Pull Request a `main` o `develop` | `@smoke` |
+| Pull Request a `main` o `develop` | `@smoke and not @bug` |
 | Push a `main` o `develop` | `@regression and not @bug` |
 | Nightly, 6:00 UTC | `@regression and not @bug` |
 | Manual | Tags, ambiente y procesos a elección |

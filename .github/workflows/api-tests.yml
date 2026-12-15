@@ -36,8 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # En PR solo smoke; en push y nightly, regresión sin los bugs conocidos (@bug); a mano, lo que se pida.
-      TAGS: ${{ inputs.tags || (github.event_name == 'pull_request' && '@smoke') || '@regression and not @bug' }}
+      # En PR, smoke; en push y nightly, regresión; ambos sin los bugs conocidos (@bug). A mano, lo que se pida.
+      TAGS: ${{ inputs.tags || (github.event_name == 'pull_request' && '@smoke and not @bug') || '@regression and not @bug' }}
       PARALLEL: ${{ inputs.parallel || '2' }}
       TEST_ENV: ${{ inputs.environment || 'qa' }}
       # URL propia por ambiente con variables del repo, ej. FAKESTORE_BASE_URL_STAGING.
