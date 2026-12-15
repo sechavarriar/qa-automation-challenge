@@ -10,7 +10,7 @@ Automatización de las APIs de [FakeStoreAPI](https://fakestoreapi.com/) y [GoRe
 | GoRest | 14 | 14 | 0 |
 | **Total** | **95** | **68** | **27** |
 
-**Los 27 fallos son intencionales.** El valor esperado sale del enunciado, del contrato o del estándar HTTP, nunca de lo que la API respondió. Si un assert correcto no se cumple, queda en rojo y se refleja en el reporte: no hay skips, `continue-on-error` ni asserts ajustados. Ver [Defectos encontrados](#defectos-encontrados).
+**Los 27 fallos son intencionales.** El valor esperado sale del enunciado, del contrato o del estándar HTTP, nunca de lo que la API respondió. Si un assert correcto no se cumple, queda en rojo y se refleja en el reporte: no hay skips, `continue-on-error` ni asserts ajustados. Cada uno lleva el tag `@bug`: el smoke y la regresión de CI corren con `and not @bug` para quedar en verde y avisar solo de fallos nuevos, y `npm run test:bugs` corre los 27 para ver si alguno ya se corrigió. Ver [Defectos encontrados](#defectos-encontrados).
 
 | Evidencia | Resultado |
 |---|---|
@@ -96,7 +96,7 @@ Tras un DELETE, el recurso **debe seguir existiendo**: la documentación de Fake
 | FS-07 | users | Crear un usuario | El usuario creado | Solo `{"id": 11}` | 1 |
 | FS-08 | users | Actualizar un usuario | Respuesta con `id` | Sin `id` | 2 |
 
-Cada caso lleva el tag `@defecto-FS-nn`, que lo identifica y no lo excluye. FS-02 contrasta con carts y users, que sí responden 400. Además, `GET /users` expone contraseñas en texto plano: el contrato las incluye, así que no tiene test, pero en un producto real sería grave.
+Cada caso lleva el tag `@defecto-FS-nn`, que lo identifica, y `@bug`, que lo saca de la regresión (`@regression and not @bug`) sin borrarlo ni cambiar su esperado. FS-02 contrasta con carts y users, que sí responden 400. Además, `GET /users` expone contraseñas en texto plano: el contrato las incluye, así que no tiene test, pero en un producto real sería grave.
 
 ## Secretos
 
@@ -151,18 +151,18 @@ Con historial, un test que falle y pase sin cambios iría a cuarentena con respo
 
 ### 5. ¿Cómo separaría smoke y regression?
 
-Con tags: `@smoke` es el camino crítico de cada recurso (19 escenarios, unos 12 s en local) y `@regression` es todo (95). Además hay tags por API, recurso, tipo (`@negativo`, `@e2e`) y defecto. El PR recibe el smoke; push y nightly, la regresión en paralelo. Un caso no sale de `@smoke` por estar en rojo: el login falla y se queda. Priorizo por riesgo: primero autenticación, lectura y creación; después actualización, filtros y negativos.
+Con tags: `@smoke` es el camino crítico de cada recurso (19 escenarios, unos 12 s en local) y `@regression` es todo (95). Además hay tags por API, recurso, tipo (`@negativo`, `@e2e`) y defecto (`@bug`, `@defecto-FS-nn`). El PR recibe el smoke y push y nightly la regresión en paralelo, ambos sin bugs conocidos (`and not @bug`). Un caso no sale de `@smoke` por estar en rojo: el login sigue con el tag, pero como es `@bug` la corrida lo excluye (`@smoke and not @bug`). Priorizo por riesgo: primero autenticación, lectura y creación; después actualización, filtros y negativos.
 
 ## Parte 2: CI/CD
 
 | Trigger | Qué ejecuta |
 |---|---|
-| Pull Request a `main` o `develop` | `@smoke` |
-| Push a `main` o `develop` | `@regression` |
-| Nightly, 6:00 UTC | `@regression` |
+| Pull Request a `main` o `develop` | `@smoke and not @bug` |
+| Push a `main` o `develop` | `@regression and not @bug` |
+| Nightly, 6:00 UTC | `@regression and not @bug` |
 | Manual | Tags, ambiente y procesos a elección |
 
-El reporte se publica como artefacto durante 30 días, también si hay fallos.
+El reporte se publica como artefacto durante 30 días, también si hay fallos. Cada ejecución, de API y de performance, se notifica por correo con el resultado, el resumen de escenarios, el enlace a la ejecución y `fallos.md` adjunto. Se activa con los secrets `MAIL_USERNAME`, `MAIL_PASSWORD` (en Gmail, una contraseña de aplicación) y `MAIL_TO` (uno o varios correos separados por coma); el servidor es `smtp.gmail.com:465` salvo que se definan las variables `MAIL_SERVER` y `MAIL_PORT`. Sin `MAIL_USERNAME` el paso se omite.
 
 ### 1. ¿Cómo ejecutar solo smoke en PR y regression nightly?
 

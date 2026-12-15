@@ -79,13 +79,13 @@ Feature: FakeStoreAPI - Products
     When consulto en products el id "<id>"
     Then el status es <status>
 
-    @defecto-FS-01
+    @bug @defecto-FS-01
     Examples: id inexistente
       | caso   | descripcion     | id   | status | fuente |
       | PRD-11 | inexistente     | 9999 | 404    | HTTP   |
       | PRD-12 | límite inferior | 0    | 404    | HTTP   |
 
-    @defecto-FS-02
+    @bug @defecto-FS-02
     Examples: id no numérico
       | caso   | descripcion | id  | status | fuente   |
       | PRD-13 | no numérico | abc | 400    | CONTRATO |
@@ -121,7 +121,7 @@ Feature: FakeStoreAPI - Products
     Then el status es <status>
     And la respuesta incluye un mensaje de error
 
-    @defecto-FS-03
+    @bug @defecto-FS-03
     Examples: body que incumple el contrato
       | caso   | descripcion               | body                                                                                                                          | status | fuente    |
       | PRD-16 | sin campos                | {}                                                                                                                            | 400    | ENUNCIADO |
@@ -155,7 +155,7 @@ Feature: FakeStoreAPI - Products
       """
     Then el status es <status>
 
-    @defecto-FS-04
+    @bug @defecto-FS-04
     Examples: id inexistente
       | caso   | metodo | descripcion | id   | body                                                                                                                      | status | fuente |
       | PRD-21 | PUT    | inexistente | 9999 | {"title":"Teclado","price":99.9,"description":"Nuevo","category":"electronics","image":"https://example.com/teclado.png"} | 404    | HTTP   |
@@ -187,7 +187,7 @@ Feature: FakeStoreAPI - Products
     When elimino en products el id "<id>"
     Then el status es <status>
 
-    @defecto-FS-05
+    @bug @defecto-FS-05
     Examples: id inexistente
       | caso   | descripcion | id   | status | fuente |
       | PRD-25 | inexistente | 9999 | 404    | HTTP   |

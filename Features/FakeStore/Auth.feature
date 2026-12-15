@@ -15,7 +15,7 @@ Feature: FakeStoreAPI - Auth
     And el header "Content-Type" contiene "<content_type>"
     And el body cumple el contrato "<contrato>"
 
-    @defecto-FS-06
+    @bug @defecto-FS-06
     Examples: el login responde un status distinto al contrato
       | caso   | username | password | status | content_type     | contrato | fuente   |
       | AUT-01 | johnd    | m38rmF$  | 200    | application/json | login    | CONTRATO |
