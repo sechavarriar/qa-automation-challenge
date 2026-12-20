@@ -12,8 +12,6 @@ on:
           - stress
           - spike
           - all
-  schedule:
-    - cron: '0 2 * * 0' # Domingos 2 AM UTC
 
 permissions:
   contents: read
@@ -27,8 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # La ejecución programada solo hace carga: el estrés supera el límite de GoRest y se lanza a mano.
-      TEST_TYPE: ${{ inputs.test_type || 'load' }}
+      TEST_TYPE: ${{ inputs.test_type }}
       # Sin MAIL_USERNAME configurado no se envía correo.
       MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
     steps:
@@ -49,7 +46,16 @@ jobs:
         id: perf
         env:
           GOREST_TOKEN: ${{ secrets.GOREST_TOKEN }}
-        run: node performance/run.mjs "$TEST_TYPE" --quiet
+        # Cloudflare bloquea FakeStoreAPI desde los runners de GitHub: ese bloqueo no es un resultado de performance.
+        run: |
+          set +e
+          node performance/run.mjs "$TEST_TYPE" --quiet 2>&1 | tee performance-run.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ] && grep -q "respondió 403 en la verificación previa" performance-run.log; then
+            echo "::warning::Cloudflare bloqueó k6 en FakeStoreAPI desde GitHub Actions. Las pruebas de FakeStoreAPI se ejecutan en local."
+            if [ "$TEST_TYPE" = load ] || [ "$TEST_TYPE" = spike ]; then exit 0; fi
+          fi
+          exit "$code"
 
       - name: Analizar resultados por ventana de tiempo
         if: always()

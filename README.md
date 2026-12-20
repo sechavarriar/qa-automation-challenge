@@ -1,31 +1,12 @@
 # API automation with Playwright, Cucumber and k6
 
-[![API Tests](https://github.com/sechavarriar/api-automation-playwright-k6/actions/workflows/api-tests.yml/badge.svg)](https://github.com/sechavarriar/api-automation-playwright-k6/actions/workflows/api-tests.yml)
+[![API Tests](https://github.com/sechavarriar/qa-automation-challenge/actions/workflows/api-tests.yml/badge.svg)](https://github.com/sechavarriar/qa-automation-challenge/actions/workflows/api-tests.yml)
 
-Functional and performance tests for two public REST APIs, [FakeStoreAPI](https://fakestoreapi.com/) and [GoRest](https://gorest.co.in/), running in GitHub Actions on every pull request, on every push and every night.
+**95 automated scenarios on two public REST APIs found 8 defects in FakeStoreAPI. The tests stay red until the API is fixed: no expected value was changed to make them pass.**
 
-**Stack:** Playwright · Cucumber · TypeScript · k6 · JSON Schema (Ajv) · GitHub Actions
+Functional tests for [FakeStoreAPI](https://fakestoreapi.com/) and [GoRest](https://gorest.co.in/) run on every pull request, every push and every night. Load, stress and spike tests with k6 complete the picture.
 
-> The scenarios, tags and code comments are written in Spanish.
-
-## What this project shows
-
-- **Test design before code.** Every case comes from a matrix in [`docs/test-design/`](docs/test-design) that records where its expected value comes from.
-- **Assertions that are never adjusted to the API.** Expected values come from the requirements, the API contract or the HTTP standard. When the API does not meet them, the scenario stays red and is documented as a defect.
-- **Independent scenarios.** No state is shared, so the suite gives the same result with 1, 2 or 4 processes.
-- **Contract validation** of API responses with JSON Schema.
-- **Sensitive data masked** in logs and reports.
-- **Performance tests with thresholds:** load, stress and spike, with a written analysis of the results.
-
-## Coverage
-
-| API | Scenarios | Passing | Failing because of known API defects |
-|---|---|---|---|
-| FakeStoreAPI (products, carts, users, auth) | 81 | 54 | 27 |
-| GoRest (users) | 14 | 14 | 0 |
-| **Total** | **95** | **68** | **27** |
-
-The 27 failing scenarios are tagged `@bug`. The smoke and regression runs exclude them, so a red build always means a new failure. `npm run test:bugs` runs only those 27, to check whether any defect has been fixed.
+**[Defects found](#defects-found) · [Performance results](docs/performance.md) · [Contact me on LinkedIn](https://www.linkedin.com/in/sechavarriar/)**
 
 ## Defects found
 
@@ -42,31 +23,46 @@ The 27 failing scenarios are tagged `@bug`. The smoke and regression runs exclud
 
 Each case also has a `@defecto-FS-nn` tag that links it to its defect. In addition, `GET /users` returns passwords in plain text. The contract includes them, so there is no test for it, but it would be a serious problem in a real product.
 
-## Project structure
+## How a failure becomes a defect
 
-```
-Features/            Gherkin scenarios and all the test data
-StepsDefinitions/    Step definitions: they turn Gherkin into operations and assertions
-PageObject/Api/      API Objects: endpoints and operations, on top of a shared CrudApi
-Utilities/           HTTP client, configuration, logging, JSON Schema contracts, reporting
-performance/         k6 scripts, thresholds and results
-docs/test-design/    Test case matrices
-docs/ai-testing/     Results of the AI failure triage
-.claude/             QA rules, skills and agents for the AI-assisted workflow
-.github/workflows/   API and performance pipelines
-```
+![From a red scenario to a documented defect](docs/images/defect-flow.svg)
 
-## Run locally
+Every expected value comes from the requirements, the API contract or the HTTP standard, and each case is designed first in a matrix in [`docs/test-design/`](docs/test-design). When the API does not meet it, the scenario is tagged `@bug` and linked to its defect. The smoke and regression runs leave those 27 scenarios out, so **a red build always means a new failure**, and `npm run test:bugs` checks whether any defect has been fixed.
 
-**Requirements:** Node.js 22 or later and, for the performance tests, [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/).
+## Coverage
+
+| API | Scenarios | Passing | Failing because of known API defects |
+|---|---|---|---|
+| FakeStoreAPI (products, carts, users, auth) | 81 | 54 | 27 |
+| GoRest (users) | 14 | 14 | 0 |
+| **Total** | **95** | **68** | **27** |
+
+Performance, measured locally: `GET /products` keeps a P95 of 209 ms with 50 virtual users, and the GoRest rate limit appears at about 193. [All the results and what they show](docs/performance.md).
+
+## What this project shows
+
+- **Test design before code**, with the source of every expected value written down.
+- **Assertions that are never adjusted to the API.** A defect is documented, not hidden.
+- **Contract checks** of every response with JSON Schema.
+- **Independent scenarios:** the same result with 1, 2 or 4 processes.
+- **Sensitive data masked** in logs and reports.
+- **Performance with judgment:** thresholds, a stop when the target blocks the test, and a written analysis.
+
+**Built with:** Playwright · Cucumber · TypeScript · k6 · JSON Schema (Ajv) · GitHub Actions
+
+> The scenarios, tags and code comments are written in Spanish.
+
+## Run it
+
+You need Node.js 22 or later and, for the performance tests, [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/).
 
 ```bash
+git clone https://github.com/sechavarriar/qa-automation-challenge
+cd qa-automation-challenge
 npm ci
-cp .env.example .env
+cp .env.example .env   # add a GoRest token for the GoRest scenarios
 npm run test:smoke
 ```
-
-Set `GOREST_TOKEN` in `.env` with a GoRest token that has access to v2. FakeStoreAPI needs no token.
 
 | Command | Runs |
 |---|---|
@@ -79,78 +75,7 @@ Set `GOREST_TOKEN` in `.env` with a GoRest token that has access to v2. FakeStor
 | `npm run perf:load` / `perf:stress` / `perf:spike` | Performance tests |
 | `npm run typecheck` | TypeScript type check |
 
-The HTML report is saved in `reports/html/index.html`. A readable summary of the failures, `reports/fallos.md`, includes the request and response of each call.
-
-## CI/CD
-
-| Trigger | Runs |
-|---|---|
-| Pull request to `main` or `develop` | Smoke |
-| Push to `main` or `develop` | Regression |
-| Every night, 6:00 UTC | Regression |
-| Manual | Tags, environment and number of processes to choose |
-
-- The report is kept as a build artifact for 30 days, also when tests fail.
-- `GOREST_TOKEN` is a GitHub Secret that only the test step receives.
-- A new push to a pull request cancels the previous run.
-- Email notifications are optional. They need the secrets `MAIL_USERNAME`, `MAIL_PASSWORD` and `MAIL_TO`.
-- Performance tests have [their own workflow](.github/workflows/performance-tests.yml): started by hand, plus the load test every Sunday.
-
-## Technical decisions
-
-| Decision | Reason |
-|---|---|
-| The created id is stored in the Cucumber World | Cucumber resets it for each scenario, which makes parallel runs safe |
-| Retries only on GET, and only for network errors | A failed assertion or an unexpected status is never retried, and repeating a POST could duplicate data |
-| Request bodies are written as text in the feature | Negative cases can send malformed JSON |
-| Users created in GoRest are deleted at the end | GoRest does store the data |
-| Zero scenarios executed counts as a failure | A mistyped tag must not give a green build |
-
-## Assumptions
-
-Some behaviors are not defined by the documentation of the APIs. These are the criteria used:
-
-- An id that does not exist should return 404, following the HTTP standard.
-- Wrong credentials should return 401.
-- PATCH returns the `id`, and DELETE returns the deleted resource.
-- After a DELETE, the FakeStoreAPI resource still exists, because its documentation says that nothing is really deleted.
-
-## Performance results
-
-Local run on November 24, 2026, with k6 2.4.0 on a single load generator and a home network. Each test ran once, so these numbers are a reference and not a baseline. The data is in [`performance/results/`](performance/results).
-
-### Load: `GET /products` (FakeStoreAPI), 50 virtual users
-
-| Metric | Threshold | Result |
-|---|---|---|
-| Response time, P95 | < 500 ms | 209 ms ✅ |
-| Throughput | > 25 req/s | 31.8 req/s ✅ |
-| Error rate | < 1% | 0% ✅ |
-| Checks | > 99% | 99.77% ✅ |
-
-### Stress: `POST /users` (GoRest), up to 200 virtual users
-
-| Phase | Virtual users | P95 | Error rate | Under 5%? |
-|---|---|---|---|---|
-| 1 | 0 → 50 | 975 ms | 0% | ✅ |
-| 2 | 50 → 100 | 430 ms | 0% | ✅ |
-| 3 | 100 → 200 | 426 ms | 5.5% | ❌ |
-
-The limit found is the GoRest rate limit: 429 responses start at about 193 virtual users, with no 5xx and no loss of speed. This is the request limit per token, **not the capacity of the server**. GoRest's terms do not allow trying to saturate the service, so the test stops by itself if server errors or requests without a response go over 10%.
-
-### Spike: `GET /products` (FakeStoreAPI), 10 → 100 → 10 virtual users
-
-| Phase | Virtual users | P95 | Threshold |
-|---|---|---|---|
-| Base | 10 | 196 ms | < 500 ms ✅ |
-| Spike | 100 | 236 ms | < 1000 ms ✅ |
-| Recovery | 10 | 195 ms | < 500 ms ✅ |
-
-### What the results show
-
-- **No server saturation was found.** The median response time stayed stable in the three tests.
-- **Error rate comes first.** In GitHub Actions, Cloudflare's anti-bot filter blocked k6 on FakeStoreAPI: the P95 was 44 ms, which looks excellent, with 100% errors. The tests now check access first and stop if they are blocked, and the valid results are the local ones.
-- **Totals can hide a limit.** The stress test ended with 3.25% errors overall, but its last 10 seconds reached 28.3%.
+The HTML report is saved in `reports/html/index.html`, and `reports/fallos.md` summarizes each failure with its request and response. How the project is organized, the CI and the technical decisions are in the [engineering notes](docs/engineering-notes.md).
 
 ## AI-assisted workflow
 
@@ -164,3 +89,9 @@ The limit found is the GoRest rate limit: 429 responses start at about 193 virtu
 | `triage-fallos` | Classifies the failures of a run, read-only |
 
 The flow is: design → **human approval** → write → review → run → triage → **human decision**. The main rule is that the AI cannot change an expected value to make a test pass. All the rules are in [`reglas-qa.md`](.claude/reglas-qa.md), and the triage agent was tested with failures planted on purpose ([results, in Spanish](docs/ai-testing/triage.md)).
+
+## Related projects
+
+- [mobile-automation](https://github.com/sechavarriar/mobile-automation): Android app tests with Appium, Cucumber and an AI workflow
+- [stripe-api-automation](https://github.com/sechavarriar/stripe-api-automation): payment API tests against Stripe test mode
+- [playwright-ai-reporter](https://github.com/sechavarriar/playwright-ai-reporter): an AI explains why a Playwright test failed
