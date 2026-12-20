@@ -2,7 +2,7 @@
   "name": "qa-automation-challenge",
   "version": "1.0.0",
   "private": true,
-  "description": "Automatización de APIs con Playwright y Cucumber, y pruebas de performance con k6",
+  "description": "API tests with Playwright and Cucumber, and performance tests with k6",
   "type": "commonjs",
   "engines": {
     "node": ">=22"
@@ -30,5 +30,8 @@
     "playwright": "^1.65.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "semver": "^7.8.6"
   }
 }
